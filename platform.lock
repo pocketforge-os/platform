@@ -47,6 +47,16 @@ tools_image      = "10.0.32.86:5555/pocketforge/ci-tools@sha256:2ff536627228c90e
 tools_image_digest = "2ff536627228c90e5c32b7d6345b21600a38a17481c075b41683db47ead3e862"
 tools_recipe_sha = "ec5b2621f636261978d3bb4fd9843ae22a59c320"
 
+# tsp-hqm1p.182.948.1 (PIN-1, pin-chain mechanical design D1 layer 1): content
+# identity of the gpu-um toolchain recipe that image vendors into
+# build/Dockerfile.pf. sha256 of the file at the repos.gpu-um-tsp pin; it moves
+# only when the recipe content changes, not on every gpu-um-tsp bump.
+[[producer_recipes]]
+name   = "gpu-um-toolchain"
+repo   = "gpu-um-tsp"
+path   = "docker/Dockerfile.ge8300-mesa-cross"
+sha256 = "d92f04dd59ec602bd3b29e90da5fa01f28b97a5c42e4c639fe76d8b990a86663"
+
 # tsp-mc9m.41.996.2: immutable, profile-scoped compatibility payload consumed by
 # image's platform-runtime producer. The generic descriptor makes selection and
 # build arguments lock-owned; image validates this contract against its own
