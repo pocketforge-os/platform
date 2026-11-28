@@ -953,6 +953,39 @@ class GpuUmToolchainRekeyMigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "old must exactly match current mirror"):
             gate.parse_manifest(wrong_old)
 
+    def _gpu_um_arg_gate(self, *arg_lines: str):
+        """Gate the image's recipe ARG alone against the real manifest."""
+        tree = {"build/Dockerfile.pf": ("\n".join(arg_lines) + "\n").encode()}
+        return gate.check_gate(
+            (ROOT / "platform.lock").read_bytes(),
+            _real_manifest(),
+            FixtureResolver({("image", CURRENT_IMAGE): tree}),
+        )
+
+    @staticmethod
+    def _gpu_um_rule_diagnostics(result, *classifications: str):
+        return [
+            diagnostic
+            for diagnostic in result.diagnostics
+            if diagnostic.classification in classifications
+            and diagnostic.platform_field == GPU_UM_RECIPE_FIELD
+            and f"rule {GPU_UM_MIRROR}" in diagnostic.detail
+        ]
+
+    def test_stale_recipe_arg_is_a_stale_mirror_on_the_recipe_rule(self) -> None:
+        wrong = "f" * 64
+        result = self._gpu_um_arg_gate(f"ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256={wrong}")
+        found = self._gpu_um_rule_diagnostics(result, "STALE_MIRROR")
+        self.assertEqual(len(found), 1, result.render())
+        self.assertEqual(found[0].actual, wrong)
+
+    def test_a_second_recipe_arg_line_is_an_ambiguous_mirror(self) -> None:
+        arg = "ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256=" + "d" * 64
+        result = self._gpu_um_arg_gate(arg, arg)
+        found = self._gpu_um_rule_diagnostics(result, "AMBIGUOUS_MIRROR")
+        self.assertEqual(len(found), 1, result.render())
+        self.assertIn("expected 1 match(es), found 2", found[0].detail)
+
     def test_rekey_without_the_migration_is_refused(self) -> None:
         undeclared = _without_gpu_um_migration(_real_manifest())
         self.assertIn(
