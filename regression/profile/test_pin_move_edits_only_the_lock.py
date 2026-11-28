@@ -91,7 +91,11 @@ class PinMoveEditsOnlyTheLock(unittest.TestCase):
             lock_path.write_text(text)
             failures = []
             env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
-            for suite in sorted((copy / "regression" / "profile").glob("test_*.py")):
+            suites = sorted((copy / "regression" / "profile").glob("test_*.py"))
+            # tsp-hqm1p.182.948.4: the lock-mirror gate too, so a gpu-um advance that strands an image mirror
+            # (STALE_MIRROR) fails here instead of on the first real pin PR.
+            suites += sorted((copy / "regression" / "lock_mirrors").glob("test_*.py"))
+            for suite in suites:
                 if suite.name == SELF:
                     continue
                 run = subprocess.run(

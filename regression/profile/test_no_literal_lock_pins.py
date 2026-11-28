@@ -65,18 +65,6 @@ LITERAL_EXEMPT: dict[str, dict[str, str]] = {
         "gamescope-series-witness-test.sh compares integrated_head to the lock and fails closed on drift, so "
         "regenerating it is a deliberate step bound to the series hashes, not a derivable pin copy",
     },
-    "regression/lock_mirrors/fixtures/current/Dockerfile.pf": {
-        "gpu-um-tsp": "vendored-at provenance comment naming the gpu-um-tsp commit the retained Dockerfile snippets "
-        "were copied from; it describes the fixture's origin and never tracks the pin",
-    },
-    "regression/lock_mirrors/test_lock_mirrors.py": {
-        "gpu-um-tsp": "image-tree fixture 'gpu-um-toolchain-dfdb19f1.Dockerfile' whose body names the commit it was "
-        "vendored from; the file name carries the same historical sha",
-    },
-    "regression/profile/test_producer_recipes.py": {
-        "gpu-um-tsp": "hash-locked PIN-1 acceptance test (tsp-hqm1p.182.948.1): the sha is the value of a forbidden "
-        "extra 'commit' key that load_lock must refuse; it is never read as the pin and does not track it",
-    },
 }
 SHA40 = re.compile(r"\A[0-9a-f]{40}\Z")
 HEX_RUN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{12,40}(?![0-9a-fA-F])")

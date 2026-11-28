@@ -166,10 +166,27 @@ new = {identity(new_aliases)}
 
 
 def current_fixture(name: str) -> bytes:
-    """Image-tree fixture whose current-pin copies are `@@PIN:<repo>@@` tokens filled from platform.lock."""
+    """Image-tree fixture whose copies are filled from platform.lock.
+
+    `@@PIN:<repo>@@` is the repo's current pin; `@@FIELD:<dotted path>@@` is a
+    field read through the gate's own flattening, so a recipe identity is never
+    copied into the fixture. An unknown field path raises.
+    """
     text = (FIXTURES / "current" / name).read_text()
     for repo, sha in LOCK_PIN.items():
         text = text.replace(f"@@PIN:{repo}@@", sha)
+    fields, _ = gate.parse_lock((ROOT / "platform.lock").read_bytes())
+    prefix = "@@FIELD:"
+    while prefix in text:
+        start = text.index(prefix)
+        end = text.index("@@", start + len(prefix))
+        path = text[start + len(prefix):end]
+        if path not in fields:
+            raise KeyError(f"platform.lock has no field {path!r} for {prefix}{path}@@")
+        value = fields[path]
+        if not isinstance(value, str):
+            raise TypeError(f"platform.lock field {path!r} is not a string")
+        text = text[:start] + value + text[end + 2:]
     return text.encode()
 
 
@@ -710,9 +727,11 @@ comparison = "equal"
 
     def test_current_contract_generation_passes_and_mixed_generation_fails(self) -> None:
         candidate_manifest = (ROOT / "ci" / "lock-mirrors.toml").read_bytes()
-        # tsp-hqm1p.182.948.1: the PR base predates the one-shot
-        # gpu-um-toolchain-content-rekey declaration this manifest adds.
-        baseline_manifest = _pr_base_manifest(candidate_manifest)
+        # tsp-hqm1p.182.948.4: PIN-4 consumed the one-shot
+        # gpu-um-toolchain-content-rekey migration, so the current generation is
+        # also its own verified base here. The live gate still checks the real PR
+        # base manifest and the exact consumer commit.
+        baseline_manifest = candidate_manifest
         current_tree = {
             "build/Dockerfile.pf": current_fixture("Dockerfile.pf"),
             "scripts/verify-cursor-tools-recipe.py": (
@@ -722,14 +741,6 @@ comparison = "equal"
             ),
             "build/produce-gamescope-pvr-cache.sh": (
                 f"expected_gamescope_sha={CURRENT_GAMESCOPE}\n".encode()
-            ),
-            "build/tests/fixtures/gpu-um-toolchain-0c3b02bd.Dockerfile": (
-                b"# Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at "
-                b"0c3b02bd4cfd98b2fcfbc6b6c1d0a948d60bda15.\n"
-            ),
-            "build/tests/fixtures/gpu-um-toolchain-dfdb19f1.Dockerfile": (
-                b"# Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at "
-                b"dfdb19f14d045381e94f94f6bcfa11bfd43ef41d.\n"
             ),
             ".github/workflows/app-policy-pair.yml": (
                 f"          repository: pocketforge-os/runtime\n"
@@ -870,119 +881,83 @@ comparison = "equal"
         self.assertEqual(drift.actual, RUNTIME_SHA)
 
 
-# tsp-hqm1p.182.948.1 (PIN-1): the real manifest declares the one-shot re-key of
-# image-gpu-um-toolchain-source onto the recipe content identity.
+# tsp-hqm1p.182.948.4 (PIN-4): image-gpu-um-toolchain-source is keyed on the
+# gpu-um toolchain recipe content identity. The one-shot PIN-1 migration that
+# performed the re-key has been consumed and removed.
 GPU_UM_MIRROR = "image-gpu-um-toolchain-source"
-GPU_UM_MIGRATION = "gpu-um-toolchain-content-rekey"
 GPU_UM_RECIPE_FIELD = "producer_recipes.gpu-um-toolchain.sha256"
-GPU_UM_OLD_TEMPLATE = b"template = 'docker/Dockerfile.ge8300-mesa-cross at {value}. Do NOT add'"
-GPU_UM_NEW_TEMPLATE = b"template = 'ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256={value}'"
+GPU_UM_TEMPLATE = "ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256={value}"
 
 
 def _real_manifest() -> bytes:
     return (ROOT / "ci" / "lock-mirrors.toml").read_bytes()
 
 
-def _without_gpu_um_migration(raw: bytes) -> bytes:
-    start = raw.index(b"[[mirror_migrations]]\nid = \"gpu-um-toolchain-content-rekey\"")
-    end = raw.index(b"\n[[", raw.index(b"[mirror_migrations.new]", start))
-    return raw[:start] + raw[end + 1:]
-
-
-def _pr_base_manifest(raw: bytes) -> bytes:
-    if b'id = "gpu-um-toolchain-content-rekey"' not in raw:
-        return raw
-    return _without_gpu_um_migration(raw)
-
-
-def _with_gpu_um_mirror(raw: bytes, *, old: bytes, new: bytes) -> bytes:
-    start = raw.index(f'[[mirrors]]\nid = "{GPU_UM_MIRROR}"'.encode())
-    end = raw.index(b"\n[[", start)
-    block = raw[start:end]
-    assert block.count(old) == 1, (old, block)
-    return raw[:start] + block.replace(old, new) + raw[end:]
-
-
-def _gpu_um_rekeyed(raw: bytes) -> bytes:
-    raw = _with_gpu_um_mirror(
-        raw,
-        old=b'platform_field = "repos.gpu-um-tsp.sha"',
-        new=f'platform_field = "{GPU_UM_RECIPE_FIELD}"'.encode(),
-    )
-    return _with_gpu_um_mirror(raw, old=GPU_UM_OLD_TEMPLATE, new=GPU_UM_NEW_TEMPLATE)
-
-
-class GpuUmToolchainRekeyMigrationTests(unittest.TestCase):
-    def _classifications(self, candidate: bytes, baseline: bytes) -> list[str]:
-        return [
-            diagnostic.classification
-            for diagnostic in gate.baseline_diagnostics(
-                gate.parse_manifest(candidate),
-                gate.parse_manifest(baseline),
-                BASE_COMMIT,
-            )
-        ]
-
+class GpuUmToolchainRecipeMirrorTests(unittest.TestCase):
     def test_lock_flattens_the_recipe_row_by_name(self) -> None:
         fields, hex_values = gate.parse_lock((ROOT / "platform.lock").read_bytes())
         value = fields[GPU_UM_RECIPE_FIELD]
         self.assertRegex(value, r"^[0-9a-f]{64}$")
         self.assertIn(GPU_UM_RECIPE_FIELD, hex_values[value])
 
-    def test_migration_is_exact_scoped_and_leaves_the_live_mirror_unchanged(self) -> None:
+    def test_mirror_binds_the_recipe_content_identity(self) -> None:
         manifest = gate.parse_manifest(_real_manifest())
-        (migration,) = [
-            m for m in manifest.mirror_migrations if m.migration_id == GPU_UM_MIGRATION
+        self.assertEqual(manifest.mirror_migrations, ())
+        (rule,) = [rule for rule in manifest.rules if rule.rule_id == GPU_UM_MIRROR]
+        self.assertEqual(rule.platform_field, GPU_UM_RECIPE_FIELD)
+        self.assertEqual(rule.consumer_path, "build/Dockerfile.pf")
+        self.assertEqual(rule.template, GPU_UM_TEMPLATE)
+        self.assertEqual(rule.expected_matches, 1)
+
+    def test_rekey_off_the_recipe_without_a_declared_transition_is_refused(self) -> None:
+        old_identity = _real_manifest().replace(
+            f'platform_field = "{GPU_UM_RECIPE_FIELD}"'.encode(),
+            b'platform_field = "repos.gpu-um-tsp.sha"',
+            1,
+        )
+        self.assertNotEqual(old_identity, _real_manifest())
+        classifications = [
+            diagnostic.classification
+            for diagnostic in gate.baseline_diagnostics(
+                gate.parse_manifest(old_identity),
+                gate.parse_manifest(_real_manifest()),
+                BASE_COMMIT,
+            )
         ]
-        current = next(rule for rule in manifest.rules if rule.rule_id == GPU_UM_MIRROR)
-        self.assertEqual(migration.mirror_id, GPU_UM_MIRROR)
-        self.assertEqual(migration.old, current)
-        self.assertEqual(current.platform_field, "repos.gpu-um-tsp.sha")
-        self.assertEqual(migration.new.platform_field, GPU_UM_RECIPE_FIELD)
-        self.assertEqual(migration.new.aliases, ())
-        self.assertEqual(migration.new.consumer_path, "build/Dockerfile.pf")
-        self.assertEqual(migration.new.template, "ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256={value}")
-        self.assertEqual(migration.new.expected_matches, 1)
+        self.assertIn("BASELINE_MIRROR_CHANGED", classifications)
 
-        wrong_old = _real_manifest().replace(
-            b"[mirror_migrations.old]\nplatform_field = \"repos.gpu-um-tsp.sha\"\naliases = []",
-            b"[mirror_migrations.old]\nplatform_field = \"repos.gpu-um-tsp.sha\"\n"
-            b"aliases = [\"repos.image.sha\"]",
-        )
-        self.assertNotEqual(wrong_old, _real_manifest())
-        with self.assertRaisesRegex(ValueError, "old must exactly match current mirror"):
-            gate.parse_manifest(wrong_old)
-
-    def test_rekey_without_the_migration_is_refused(self) -> None:
-        undeclared = _without_gpu_um_migration(_real_manifest())
-        self.assertIn(
-            "BASELINE_MIRROR_CHANGED",
-            self._classifications(_gpu_um_rekeyed(undeclared), undeclared),
+    def _gpu_um_arg_gate(self, *arg_lines: str):
+        """Gate the image's recipe ARG alone against the real manifest."""
+        tree = {"build/Dockerfile.pf": ("\n".join(arg_lines) + "\n").encode()}
+        return gate.check_gate(
+            (ROOT / "platform.lock").read_bytes(),
+            _real_manifest(),
+            FixtureResolver({("image", CURRENT_IMAGE): tree}),
         )
 
-    def test_rekey_consuming_the_migration_is_clean_and_one_shot(self) -> None:
-        declared = _real_manifest()
-        consumed = _gpu_um_rekeyed(_without_gpu_um_migration(declared))
-        self.assertEqual(self._classifications(consumed, declared), [])
+    @staticmethod
+    def _gpu_um_rule_diagnostics(result, *classifications: str):
+        return [
+            diagnostic
+            for diagnostic in result.diagnostics
+            if diagnostic.classification in classifications
+            and diagnostic.platform_field == GPU_UM_RECIPE_FIELD
+            and f"rule {GPU_UM_MIRROR}" in diagnostic.detail
+        ]
 
-        negative_cases = {
-            "stale declaration": (declared, "BASELINE_MIRROR_MIGRATION_STALE"),
-            "removed without transition": (
-                _without_gpu_um_migration(declared),
-                "BASELINE_MIRROR_MIGRATION_UNCONSUMED",
-            ),
-            "extra field change": (
-                _with_gpu_um_mirror(
-                    consumed,
-                    old=b'consumer_path = "build/Dockerfile.pf"',
-                    new=b'consumer_path = "build/Dockerfile.moved"',
-                ),
-                "BASELINE_MIRROR_CHANGED",
-            ),
-        }
-        for name, (candidate, classification) in negative_cases.items():
-            with self.subTest(name=name):
-                self.assertIn(classification, self._classifications(candidate, declared))
+    def test_stale_recipe_arg_is_a_stale_mirror_on_the_recipe_rule(self) -> None:
+        wrong = "f" * 64
+        result = self._gpu_um_arg_gate(f"ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256={wrong}")
+        found = self._gpu_um_rule_diagnostics(result, "STALE_MIRROR")
+        self.assertEqual(len(found), 1, result.render())
+        self.assertEqual(found[0].actual, wrong)
+
+    def test_a_second_recipe_arg_line_is_an_ambiguous_mirror(self) -> None:
+        arg = "ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256=" + "d" * 64
+        result = self._gpu_um_arg_gate(arg, arg)
+        found = self._gpu_um_rule_diagnostics(result, "AMBIGUOUS_MIRROR")
+        self.assertEqual(len(found), 1, result.render())
+        self.assertIn("expected 1 match(es), found 2", found[0].detail)
 
 
 if __name__ == "__main__":

@@ -13,37 +13,13 @@ repo = "image"
 url = "https://github.com/pocketforge-os/image.git"
 commit_selector = "repos.image.sha"
 
+# tsp-hqm1p.182.948.4 (PIN-4, pin-chain mechanical design D1 layer 2): the
+# image's gpu-um toolchain provenance is keyed on the recipe content identity
+# (platform.lock [[producer_recipes]] gpu-um-toolchain), not the gpu-um-tsp
+# commit. src/-only bumps leave this value and the mirror unchanged.
 [[mirrors]]
 id = "image-gpu-um-toolchain-source"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/Dockerfile.pf"
-parser = "template"
-template = 'docker/Dockerfile.ge8300-mesa-cross at {value}. Do NOT add'
-comparison = "equal"
-
-# tsp-hqm1p.182.948.1 (PIN-1, pin-chain mechanical design D1 layer 2): one-shot,
-# exact-base-scoped policy declaration. A later PR (PIN-4) re-keys the mirror
-# above from the gpu-um-tsp commit annotation to the recipe content identity
-# (platform.lock [[producer_recipes]] gpu-um-toolchain) declared by image's
-# ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256, and removes this declaration with it.
-[[mirror_migrations]]
-id = "gpu-um-toolchain-content-rekey"
-mirror_id = "image-gpu-um-toolchain-source"
-
-[mirror_migrations.old]
-platform_field = "repos.gpu-um-tsp.sha"
-aliases = []
-consumer_repo = "image"
-consumer_path = "build/Dockerfile.pf"
-parser = "template"
-template = 'docker/Dockerfile.ge8300-mesa-cross at {value}. Do NOT add'
-comparison = "equal"
-expected_matches = 1
-
-[mirror_migrations.new]
 platform_field = "producer_recipes.gpu-um-toolchain.sha256"
-aliases = []
 consumer_repo = "image"
 consumer_path = "build/Dockerfile.pf"
 parser = "template"
@@ -306,96 +282,6 @@ template = 'TOOLS_RECIPE = "{value}"'
 reason = "producer recipe pin contract test"
 
 [[references]]
-id = "gpu-um-vendored-fixture-comment"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-299d5294.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance"
-
-[[references]]
-id = "gpu-um-vendored-fixture-comment-977370a2"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-977370a2.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance after image#190 renamed the exact-pin fixture"
-
-[[references]]
-id = "gpu-um-vendored-fixture-comment-16550cc1"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-16550cc1.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance after image#194 advanced the exact-pin fixture"
-
-[[references]]
-id = "gpu-um-vendored-fixture-comment-d0c38805"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-d0c38805.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance after image#205 advanced the exact-pin fixture"
-
-[[references]]
-id = "gpu-um-vendored-fixture-comment-e2c29ab8"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-e2c29ab8.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance after image#213 advanced the exact-pin fixture"
-
-[[references]]
-id = "gpu-um-vendored-fixture-comment-3f045e0a"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-3f045e0a.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance for the Build 11 gpu-um-tsp exact pin"
-
-[[references]]
-id = "gpu-um-vendored-fixture-comment-87ad7361"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-87ad7361.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance for the Build 15 gpu-um-tsp exact pin"
-
-[[references]]
-id = "gpu-um-vendored-fixture-comment-a3354100"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-0c3b02bd.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance for the Build 57 gpu-um-tsp exact pin"
-
-[[references]]
-id = "gpu-um-vendored-fixture-comment-dfdb19f1"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "build/tests/fixtures/gpu-um-toolchain-dfdb19f1.Dockerfile"
-parser = "template"
-template = 'Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at {value}.'
-reason = "fixture source provenance for image#453's gpu-um-tsp exact pin"
-
-[[references]]
-id = "gpu-um-image-pin-test-expected-sha"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "tests/test-gpu-um-tsp-pin.sh"
-parser = "template"
-template = 'EXPECTED_SHA="{value}"'
-reason = "image copy of the bead acceptance pin check"
-
-[[references]]
 id = "input-harness-gamescope-readme"
 platform_field = "repos.gamescope.sha"
 consumer_repo = "image"
@@ -458,14 +344,26 @@ parser = "template"
 template = "            'ARG GAMESCOPE_COMMIT={value}'"
 reason = "self-test expectation for the input harness container default"
 
+# PIN-2 (image#454) introduced this test: it asserts the ARG default and the
+# verbatim fixture hash, and keeps the replaced commit sha only as a negative
+# control. Both literals are incidental classifications, not consumer mirrors.
 [[references]]
-id = "gpu-um-drift-test-pin"
+id = "gpu-um-recipe-guard-test-recipe-sha256"
+platform_field = "producer_recipes.gpu-um-toolchain.sha256"
+consumer_repo = "image"
+consumer_path = "build/tests/test_gpu_um_recipe_guard.py"
+parser = "template"
+template = 'RECIPE_SHA256 = "{value}"'
+reason = "recipe-guard test expectation for the ARG default and fixture content"
+
+[[references]]
+id = "gpu-um-recipe-guard-test-old-commit-literal"
 platform_field = "repos.gpu-um-tsp.sha"
 consumer_repo = "image"
-consumer_path = "build/tests/test_gpu_um_toolchain_drift.py"
+consumer_path = "build/tests/test_gpu_um_recipe_guard.py"
 parser = "template"
-template = 'PINNED_GPU_UM_SHA = "{value}"'
-reason = "test expectation for the declared production mirror"
+template = 'OLD_COMMIT_LITERALS = ("{value}",'
+reason = "negative control asserting the replaced gpu-um commit literal is gone"
 
 [[references]]
 id = "gpu-um-open-stack-provenance-test"
@@ -670,24 +568,6 @@ consumer_path = "tests/fixtures/session-compositor-contract.toml"
 parser = "template"
 template = 'runtime = "{value}"'
 reason = "test fixture provenance"
-
-[[references]]
-id = "gpu-um-transform-test-target"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "tests/test-dockerfile-pf-transforms.sh"
-parser = "template"
-template = 'target_gpu_um_sha={value}'
-reason = "test expectation for the declared production mirror"
-
-[[references]]
-id = "gpu-um-transform-test-stale-control"
-platform_field = "repos.gpu-um-tsp.sha"
-consumer_repo = "image"
-consumer_path = "tests/test-dockerfile-pf-transforms.sh"
-parser = "template"
-template = 'stale_gpu_um_sha={value}'
-reason = "deliberate previous-generation identity used by the drift negative control"
 
 [[references]]
 id = "cts-build-id-bundle-sha-test"
