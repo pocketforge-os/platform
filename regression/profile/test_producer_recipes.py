@@ -1,15 +1,15 @@
 """PIN-1 (tsp-hqm1p.182.948.1): the gpu-um toolchain recipe identity is a
-platform.lock field, and the image mirror re-key is declared as a one-shot
-lock-mirror migration.
+platform.lock field. PIN-4 (tsp-hqm1p.182.948.4) consumed the one-shot
+lock-mirror migration that re-keyed the image mirror onto it.
 
-Design: runs/pin-chain-mechanical-design-20261127.md D1 layer 1-2 and PIN-1.
+Design: runs/pin-chain-mechanical-design-20261127.md D1 layer 1-2 and PIN-1/PIN-4.
 - platform.lock has exactly one [[producer_recipes]] row, gpu-um-toolchain,
   naming gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross by content sha256.
 - core/profile.py load_lock refuses a lock whose row is missing, has an
   extra key, or has a sha256 that is not 64 lowercase hex.
-- ci/lock-mirrors.toml declares the migration gpu-um-toolchain-content-rekey
-  for mirror image-gpu-um-toolchain-source, moving it to the recipe field and
-  the PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256 ARG; the manifest still parses.
+- ci/lock-mirrors.toml keys mirror image-gpu-um-toolchain-source directly on
+  the recipe field and the PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256 ARG, with no
+  mirror_migrations left; the manifest parses.
 """
 import importlib.util
 import pathlib
@@ -86,7 +86,7 @@ class ProducerRecipeLockField(unittest.TestCase):
             'repo = "gpu-um-tsp"\n'
             'path = "docker/Dockerfile.ge8300-mesa-cross"\n'
             f'sha256 = "{RECIPE_SHA256}"\n'
-            'commit = "dfdb19f14d045381e94f94f6bcfa11bfd43ef41d"\n\n'
+            'commit = "0123456789abcdef0123456789abcdef01234567"\n\n'
         )
         with self.assertRaises(profile.ProfileSchemaError):
             _load_lock_text(_replace_row(text, row))
@@ -105,22 +105,21 @@ class ProducerRecipeLockField(unittest.TestCase):
                 _load_lock_text(_replace_row(text, row))
 
 
-class GpuUmToolchainMirrorMigration(unittest.TestCase):
-    def test_manifest_declares_the_rekey_migration(self):
+class GpuUmToolchainRecipeMirror(unittest.TestCase):
+    def test_manifest_keys_the_mirror_on_the_recipe_field(self):
         data = tomllib.loads(MANIFEST.read_text())
-        found = [m for m in data.get("mirror_migrations", [])
-                 if m.get("id") == "gpu-um-toolchain-content-rekey"]
-        self.assertEqual(len(found), 1, "one gpu-um-toolchain-content-rekey migration")
-        mig = found[0]
-        self.assertEqual(mig["mirror_id"], "image-gpu-um-toolchain-source")
-        self.assertEqual(mig["new"]["platform_field"], "producer_recipes.gpu-um-toolchain.sha256")
-        self.assertEqual(mig["new"]["consumer_path"], "build/Dockerfile.pf")
-        self.assertEqual(mig["new"]["template"], "ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256={value}")
+        self.assertEqual(data.get("mirror_migrations", []), [])
+        found = [m for m in data["mirrors"] if m.get("id") == "image-gpu-um-toolchain-source"]
+        self.assertEqual(len(found), 1, "one image-gpu-um-toolchain-source mirror")
+        mirror = found[0]
+        self.assertEqual(mirror["platform_field"], "producer_recipes.gpu-um-toolchain.sha256")
+        self.assertEqual(mirror["consumer_path"], "build/Dockerfile.pf")
+        self.assertEqual(mirror["template"], "ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256={value}")
+        self.assertEqual(mirror["expected_matches"], 1)
 
-    def test_manifest_with_the_migration_parses(self):
+    def test_manifest_parses_without_a_migration(self):
         manifest = gate.parse_manifest(MANIFEST.read_bytes())
-        ids = [m.migration_id for m in manifest.mirror_migrations]
-        self.assertIn("gpu-um-toolchain-content-rekey", ids)
+        self.assertEqual(manifest.mirror_migrations, ())
 
 
 if __name__ == "__main__":
