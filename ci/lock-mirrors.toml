@@ -22,6 +22,35 @@ parser = "template"
 template = 'docker/Dockerfile.ge8300-mesa-cross at {value}. Do NOT add'
 comparison = "equal"
 
+# tsp-hqm1p.182.948.1 (PIN-1, pin-chain mechanical design D1 layer 2): one-shot,
+# exact-base-scoped policy declaration. A later PR (PIN-4) re-keys the mirror
+# above from the gpu-um-tsp commit annotation to the recipe content identity
+# (platform.lock [[producer_recipes]] gpu-um-toolchain) declared by image's
+# ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256, and removes this declaration with it.
+[[mirror_migrations]]
+id = "gpu-um-toolchain-content-rekey"
+mirror_id = "image-gpu-um-toolchain-source"
+
+[mirror_migrations.old]
+platform_field = "repos.gpu-um-tsp.sha"
+aliases = []
+consumer_repo = "image"
+consumer_path = "build/Dockerfile.pf"
+parser = "template"
+template = 'docker/Dockerfile.ge8300-mesa-cross at {value}. Do NOT add'
+comparison = "equal"
+expected_matches = 1
+
+[mirror_migrations.new]
+platform_field = "producer_recipes.gpu-um-toolchain.sha256"
+aliases = []
+consumer_repo = "image"
+consumer_path = "build/Dockerfile.pf"
+parser = "template"
+template = 'ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256={value}'
+comparison = "equal"
+expected_matches = 1
+
 [[mirrors]]
 id = "image-cursor-tools-image"
 platform_field = "cursor_theme.tools_image_digest"

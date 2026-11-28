@@ -73,6 +73,10 @@ LITERAL_EXEMPT: dict[str, dict[str, str]] = {
         "gpu-um-tsp": "image-tree fixture 'gpu-um-toolchain-dfdb19f1.Dockerfile' whose body names the commit it was "
         "vendored from; the file name carries the same historical sha",
     },
+    "regression/profile/test_producer_recipes.py": {
+        "gpu-um-tsp": "hash-locked PIN-1 acceptance test (tsp-hqm1p.182.948.1): the sha is the value of a forbidden "
+        "extra 'commit' key that load_lock must refuse; it is never read as the pin and does not track it",
+    },
 }
 SHA40 = re.compile(r"\A[0-9a-f]{40}\Z")
 HEX_RUN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{12,40}(?![0-9a-fA-F])")

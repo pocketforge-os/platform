@@ -65,6 +65,14 @@ CURSOR_TOOLS_RECIPES = {
         "ec5b2621f636261978d3bb4fd9843ae22a59c320",
 }
 
+# tsp-hqm1p.182.948.1 (PIN-1): content identities of producer recipes that a
+# consumer vendors. Each required row names exactly this repo and path; only its
+# sha256 moves, and only when the recipe content changes.
+PRODUCER_RECIPE_KEYS = frozenset({"name", "repo", "path", "sha256"})
+PRODUCER_RECIPES = {
+    "gpu-um-toolchain": ("gpu-um-tsp", "docker/Dockerfile.ge8300-mesa-cross"),
+}
+
 
 class ProfileSchemaError(ValueError):
     """A loaded TOML document has the wrong schema shape."""
@@ -279,7 +287,8 @@ def load_lock():
                     "tools_image": "",
                     "tools_image_digest": "",
                     "tools_recipe_sha": "",
-                }}
+                },
+                "producer_recipes": {}}
     data = _load(LOCK)
     profile_pins = data.get("profile_pins", {})
     if not isinstance(profile_pins, dict):
@@ -429,7 +438,41 @@ def load_lock():
     return {"seeded": bool(data.get("seeded", False)),
             "interim": bool(data.get("interim_seed", False)), "repos": repos,
             "profile_pins": profile_pins, "platform_runtime": platform_runtime,
-            "platform_payload": platform_payload, "cursor_theme": cursor_theme}
+            "platform_payload": platform_payload, "cursor_theme": cursor_theme,
+            "producer_recipes": _producer_recipes(data, repos)}
+
+
+def _producer_recipes(data, repos):
+    rows = data.get("producer_recipes")
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        raise ProfileSchemaError("[[producer_recipes]] must be an array of tables")
+    recipes = {}
+    for row in rows:
+        if set(row) != PRODUCER_RECIPE_KEYS:
+            raise ProfileSchemaError(
+                "[[producer_recipes]] rows must contain exactly name, repo, path, and sha256")
+        name = row["name"]
+        if name not in PRODUCER_RECIPES:
+            raise ProfileSchemaError(f"[[producer_recipes]] unknown recipe {name!r}")
+        if name in recipes:
+            raise ProfileSchemaError(f"[[producer_recipes]] duplicate recipe {name!r}")
+        if (row["repo"], row["path"]) != PRODUCER_RECIPES[name]:
+            raise ProfileSchemaError(
+                f"[[producer_recipes]].{name} must name repo {PRODUCER_RECIPES[name][0]!r} "
+                f"path {PRODUCER_RECIPES[name][1]!r}")
+        if row["repo"] not in repos:
+            raise ProfileSchemaError(
+                f"[[producer_recipes]].{name}.repo is not a [[repos]] entry")
+        sha256 = row["sha256"]
+        if not isinstance(sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", sha256):
+            raise ProfileSchemaError(
+                f"[[producer_recipes]].{name}.sha256 must be 64 lowercase hex")
+        recipes[name] = dict(row)
+    missing = sorted(set(PRODUCER_RECIPES) - set(recipes))
+    if missing:
+        raise ProfileSchemaError(
+            f"[[producer_recipes]] missing required recipe(s): {', '.join(missing)}")
+    return recipes
 
 
 def _deep_fill(dst, src):
