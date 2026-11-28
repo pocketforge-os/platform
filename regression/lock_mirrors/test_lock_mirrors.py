@@ -727,9 +727,9 @@ comparison = "equal"
                 b"# Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at "
                 b"0c3b02bd4cfd98b2fcfbc6b6c1d0a948d60bda15.\n"
             ),
-            "build/tests/fixtures/gpu-um-toolchain-874354c9.Dockerfile": (
+            "build/tests/fixtures/gpu-um-toolchain-dfdb19f1.Dockerfile": (
                 b"# Vendored from gpu-um-tsp docker/Dockerfile.ge8300-mesa-cross at "
-                b"874354c9ee53d7b4038119ab72c05189914b2bda.\n"
+                b"dfdb19f14d045381e94f94f6bcfa11bfd43ef41d.\n"
             ),
             ".github/workflows/app-policy-pair.yml": (
                 f"          repository: pocketforge-os/runtime\n"
