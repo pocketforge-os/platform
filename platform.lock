@@ -961,7 +961,9 @@ ref  = "main"          # tsp-mc9m.41.1029 Build 11: image#250/#245/#251/#253/#25
 # tsp-mc9m.41.924.24.41.47: image#439 (2e31d0a1) mirrors the gpu-um-tsp 9536be88 pin (fixture rename only); its own runtime behavior is unchanged.
 # tsp-mc9m.41.924.24.41.76: image#452 (3d8c4e72) mirrors the gpu-um-tsp 874354c9 pin (fixture rename only; drops the dead pin test); its own runtime behavior is unchanged.
 # tsp-hqm1p.182.948.3: 3d8c4e72 = 807bb488 + 123 commit(s) on main (seed; merge-base --is-ancestor verified).
-sha  = "3d8c4e720f398204c4896b0a43a65f6c254c709f"
+# tsp-mc9m.41.924.24.41.11.2.1.22: image#453 (2dd27ae5) mirrors the gpu-um-tsp dfdb19f1 pin (fixture rename only); its own runtime behavior is unchanged.
+# tsp-mc9m.41.924.24.41.11.2.1.22: 2dd27ae5 = 3d8c4e72 + 3 commit(s) on main.
+sha  = "2dd27ae532637905487b56c79fbc93b94c752639"
 
 [[repos]]
 name = "pf-cursor-theme"
@@ -1688,7 +1690,8 @@ ref  = "main"                 # tsp-mc9m.41.1029 Build 15: gpu-um-tsp#216 merge
 # query written count, X1) and #286 (imagination: poly-job localization knobs
 # and PF-JOB/barrier logs, U1) merged as 874354c9ee53, the exact main pinned here.
 # tsp-mc9m.41.924.24.41.76: 874354c9 = 46ad1b96 + 8 commit(s) on main (pf-pin).
-sha  = "874354c9ee53d7b4038119ab72c05189914b2bda"
+# tsp-mc9m.41.924.24.41.11.2.1.22: dfdb19f1 = 874354c9 + 34 commit(s) on main (pf-pin).
+sha  = "dfdb19f14d045381e94f94f6bcfa11bfd43ef41d"
 
 [[repos]]
 name = "gpu-km-tsp-a523"      # Mali-G57 (A523) — PER-IP, unchanged (NOT collapsed)
