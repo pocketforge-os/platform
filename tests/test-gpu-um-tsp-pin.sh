@@ -1,7 +1,7 @@
 #!/bin/bash
 # Test that the gpu-um-tsp pin in platform.lock matches the expected value.
 set -euo pipefail
-EXPECTED_SHA="874354c9ee53d7b4038119ab72c05189914b2bda"
+EXPECTED_SHA="dfdb19f14d045381e94f94f6bcfa11bfd43ef41d"
 LOCK="$(dirname "$0")/../platform.lock"
 ACTUAL_SHA=$(awk '
   /^\[\[repos\]\]/ { in_repo = 0 }
