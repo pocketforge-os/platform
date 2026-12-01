@@ -1707,7 +1707,8 @@ ref  = "main"                 # tsp-mc9m.41.1029 Build 15: gpu-um-tsp#216 merge
 # tsp-mc9m.41.924.24.41.11.2.1.26: c647de4e = 80e76d58 + 14 commit(s) on main (pf-pin).
 # tsp-mc9m.41.924.24.41.78.1: 344cf3f4 = c647de4e + 4 commit(s) on main (pf-pin).
 # tsp-mc9m.41.924.24.41.79.1: 16ad064c = 344cf3f4 + 3 commit(s) on main (pf-pin).
-sha  = "16ad064cf82650d79f738657b22d1af868503f91"
+# tsp-mc9m.41.924.24.41.79: 799fb919 = 16ad064c + 27 commit(s) on main (pf-pin).
+sha  = "799fb919a9d0449055cea1916aafcaa06bbcdaaa"
 
 [[repos]]
 name = "gpu-km-tsp-a523"      # Mali-G57 (A523) — PER-IP, unchanged (NOT collapsed)
