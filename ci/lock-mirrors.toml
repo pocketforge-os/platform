@@ -375,6 +375,24 @@ template = 'gpu-um-tsp@{value} (open Mesa GLES/EGL/GBM/Vulkan userspace, GE8300 
 reason = "positive ownership-tripwire fixture provenance"
 
 [[references]]
+id = "pf-gpu-hang-vendored-headers-producer"
+platform_field = "repos.gpu-um-tsp.sha"
+consumer_repo = "image"
+consumer_path = "apps/pf-gpu-hang/include/VENDORED"
+parser = "template"
+template = 'Producer commit:     {value}'
+reason = "provenance of the Khronos headers vendored into pf-gpu-hang; records the gpu-um-tsp commit they were taken from, not a mirror of the lock"
+
+[[references]]
+id = "pf-gpu-hang-vendored-provenance-test"
+platform_field = "repos.gpu-um-tsp.sha"
+consumer_repo = "image"
+consumer_path = "tests/test-pf-gpu-hang.sh"
+parser = "template"
+template = '''grep -F '{value}' "${app}/include/VENDORED"'''
+reason = "test asserting the pf-gpu-hang VENDORED provenance line"
+
+[[references]]
 id = "gpu-um-open-stack-glx-provenance-test"
 platform_field = "repos.gpu-um-tsp.sha"
 consumer_repo = "image"
