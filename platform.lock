@@ -977,7 +977,8 @@ ref  = "main"          # tsp-mc9m.41.1029 Build 11: image#250/#245/#251/#253/#25
 # tsp-hqm1p.182.948.4: 073bc7e2 = 2dd27ae5 + 3 commit(s) on main.
 # tsp-mc9m.41.924.24.41.16.5.3: 3ac02742 = 073bc7e2 + 6 commit(s) on main (pf-pin).
 # tsp-mc9m.41.924.24.41.16.5.3: b836ff87 = 3ac02742 + 3 commit(s) on main (pf-pin).
-sha  = "b836ff87fb8028901fce7544d7cc33d2d915148e"
+# tsp-mc9m.41.924.24.41.16.5.1.3: acae3128 = b836ff87 + 3 commit(s) on main (pf-pin).
+sha  = "acae31287be8c4b7f2bd7cb4aa986052f1704aad"
 
 [[repos]]
 name = "pf-cursor-theme"
