@@ -975,7 +975,8 @@ ref  = "main"          # tsp-mc9m.41.1029 Build 11: image#250/#245/#251/#253/#25
 # tsp-mc9m.41.924.24.41.11.2.1.22: 2dd27ae5 = 3d8c4e72 + 3 commit(s) on main.
 # tsp-hqm1p.182.948.4: image#454 (073bc7e2) keys the gpu-um toolchain mirror on recipe content (one ARG PF_GPU_UM_TOOLCHAIN_RECIPE_SHA256 plus a build-time recipe guard); its own runtime behavior is unchanged.
 # tsp-hqm1p.182.948.4: 073bc7e2 = 2dd27ae5 + 3 commit(s) on main.
-sha  = "073bc7e2216999275f28bf66baa35b128b552939"
+# tsp-mc9m.41.924.24.41.16.5.3: 3ac02742 = 073bc7e2 + 6 commit(s) on main (pf-pin).
+sha  = "3ac02742916dc5e57d1713d9e2581e443c35a769"
 
 [[repos]]
 name = "pf-cursor-theme"
