@@ -267,7 +267,7 @@ PF_CTS_SOURCE_DATE_EPOCH = "0"
 # dirty retained A133 DSI datapath, white panel after Gamescope stop); include/uapi and arm64
 # UAPI unchanged.
 [profile_pins.a133-open-7x-gpu-noradio]
-kernel = "8078f021dfbcbaece8f572aa5823b052aaf76045"
+kernel = "46ed4f61c70d689d36be2cb8dd52552d0d485cdd"
 
 # Build59: coherent Steam root/X11 launch, power-key and D24 source publication.
 # Kernel#129 adds existing CE diagnostic counters; boot chain, exported UAPI,
@@ -1499,7 +1499,8 @@ ref  = "device/a133"
 # tsp-mc9m.41.924.24.41.76: 8865423c = 3a02c28b + 6 commit(s) on device/a133 (pf-pin).
 # tsp-mc9m.41.924.24.41.16.5.1: 41801bfb = 8865423c + 2 commit(s) on device/a133 (pf-pin).
 # tsp-mc9m.41.924.24.41.16.5.1.1: 8078f021 = 41801bfb + 3 commit(s) on device/a133 (pf-pin).
-sha  = "8078f021dfbcbaece8f572aa5823b052aaf76045"
+# tsp-824d522c17d47711fb9d: 46ed4f61 = 8078f021 + 5 commit(s) on device/a133 (pf-pin).
+sha  = "46ed4f61c70d689d36be2cb8dd52552d0d485cdd"
 
 [[repos]]
 name = "kernel-sunxi-5.15"    # A523 5.15.154 line (device/a523); was kernel-tsp-a523. `upstream` branch
